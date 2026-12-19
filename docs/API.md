@@ -398,7 +398,7 @@ JWT는 HS256으로 서명합니다. 비밀키는 환경 변수 `JWT_SECRET`입�
 
 ### `GET /api/web/erp-rows`
 
-관리자만 호출합니다. 가상 ERP 현재 전표 행을 반환합니다.
+가상 ERP 현재 전표 행을 반환합니다. 관리자는 `personId`로 범위를 좁힐 수 있고, 일반 사원은 본인 행만 받습니다.
 
 쿼리: `personId`, `month`, `dept`
 

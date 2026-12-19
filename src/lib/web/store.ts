@@ -446,9 +446,9 @@ export function getReceipt(user: WebUser, id: string, filters: ListFilters = {})
 }
 
 export function listErpRows(user: WebUser, filters: ListFilters) {
-  assertAdmin(user);
   const store = getStore();
-  const rows = rawScope(filters, filters.personId);
+  const personId = user.admin ? filters.personId : user.employeeId;
+  const rows = rawScope(filters, personId);
   return {
     headers: store.rawHeaders,
     items: rows.map((row) => ({
@@ -460,7 +460,7 @@ export function listErpRows(user: WebUser, filters: ListFilters) {
       values: row,
     })),
     originalItems: store.originalRows
-      .filter((row) => !filters.personId || String(row[5]) === filters.personId)
+      .filter((row) => !personId || String(row[5]) === personId)
       .map((row) => row),
   };
 }
