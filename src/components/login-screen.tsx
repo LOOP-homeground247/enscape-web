@@ -1,39 +1,20 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Brand } from "@/components/brand";
 import { ApiRequestError } from "@/lib/api/client";
 import { login, verifyAdmin } from "@/lib/api/web";
-import { apiJson } from "@/lib/api/client";
-
-type PersonOption = { id: string; name: string; dept: string };
 
 export function LoginScreen() {
   const router = useRouter();
   const [role, setRole] = useState<"employee" | "admin">("employee");
-  const [people, setPeople] = useState<PersonOption[]>([]);
-  const [employeeId, setEmployeeId] = useState("1001");
-  const [password, setPassword] = useState("1234");
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
   const [adminKey, setAdminKey] = useState("2470");
   const [needsAdminAuth, setNeedsAdminAuth] = useState(false);
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
-
-  useEffect(() => {
-    apiJson<{ people: PersonOption[] }>("/api/web/catalog")
-      .then((catalog) => setPeople(catalog.people))
-      .catch(() => {
-        setPeople([
-          { id: "1001", name: "김○○", dept: "P&C팀" },
-          { id: "1002", name: "장○○", dept: "SW개발1팀" },
-          { id: "1003", name: "이○○", dept: "생산기술2팀" },
-          { id: "1004", name: "임○○", dept: "생산기술1팀" },
-          { id: "1005", name: "도○○", dept: "SW개발1팀" },
-          { id: "1006", name: "김○○", dept: "생산기술2팀" },
-        ]);
-      });
-  }, []);
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -41,11 +22,11 @@ export function LoginScreen() {
     setPending(true);
     try {
       if (needsAdminAuth) {
-        const result = await verifyAdmin({ employeeId: "9001", key: adminKey });
+        const result = await verifyAdmin({ username, key: adminKey });
         router.replace(result.user.admin ? "/dashboard" : "/mine");
         return;
       }
-      const result = await login({ employeeId, password, role });
+      const result = await login({ username, password, role });
       if ("requiresAdminAuth" in result) {
         setNeedsAdminAuth(true);
         return;
@@ -79,7 +60,6 @@ export function LoginScreen() {
               className={`flex-1 rounded-md px-3 py-[9px] ${role === "employee" ? "bg-white font-semibold text-blue shadow-[0_1px_4px_#0001]" : "text-[#627186]"}`}
               onClick={() => {
                 setRole("employee");
-                setEmployeeId("1001");
                 setError("");
               }}
             >
@@ -90,7 +70,6 @@ export function LoginScreen() {
               className={`flex-1 rounded-md px-3 py-[9px] ${role === "admin" ? "bg-white font-semibold text-blue shadow-[0_1px_4px_#0001]" : "text-[#627186]"}`}
               onClick={() => {
                 setRole("admin");
-                setEmployeeId("9001");
                 setError("");
               }}
             >
@@ -112,31 +91,13 @@ export function LoginScreen() {
             </label>
           ) : (
             <>
-              {role === "employee" ? (
-                <label className="mb-3.5 grid gap-1.5 text-[13px] font-semibold">
-                  사원 선택
-                  <select
-                    className="rounded-md border border-[#c9d4e1] px-[11px] py-[9px] font-normal"
-                    value={employeeId}
-                    onChange={(event) => {
-                      setEmployeeId(event.target.value);
-                      setPassword("1234");
-                    }}
-                  >
-                    {people.map((person) => (
-                      <option key={person.id} value={person.id}>
-                        {person.name} · {person.dept}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              ) : null}
               <label className="mb-3.5 grid gap-1.5 text-[13px] font-semibold">
-                사원번호
+                아이디
                 <input
                   className="rounded-md border border-[#c9d4e1] px-[11px] py-[9px] font-normal"
-                  value={employeeId}
-                  onChange={(event) => setEmployeeId(event.target.value)}
+                  value={username}
+                  onChange={(event) => setUsername(event.target.value)}
+                  autoComplete="username"
                   required
                 />
               </label>
@@ -147,6 +108,7 @@ export function LoginScreen() {
                   type="password"
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
+                  autoComplete="current-password"
                   required
                 />
               </label>

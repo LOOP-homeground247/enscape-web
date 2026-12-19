@@ -4,7 +4,7 @@ import { TOKEN_TTL_SECONDS } from "@/lib/web/types";
 const encoder = new TextEncoder();
 
 function jwtSecret() {
-  return process.env.JWT_SECRET || "yeongsujjak-web-local-dev-secret";
+  return process.env.JWT_SECRET || "yeongsujjak-local-dev-secret";
 }
 
 function toBase64Url(bytes: Uint8Array) {

@@ -103,11 +103,11 @@ export type ErpRowsResponse = {
 };
 
 export async function login(input: {
-  employeeId: string;
+  username: string;
   password: string;
   role: "employee" | "admin";
 }) {
-  const result = await apiJson<AuthSuccess | { requiresAdminAuth: true; employeeId: string }>(
+  const result = await apiJson<AuthSuccess | { requiresAdminAuth: true; username: string }>(
     "/api/web/auth/login",
     {
       method: "POST",
@@ -121,7 +121,7 @@ export async function login(input: {
   return result;
 }
 
-export async function verifyAdmin(input: { employeeId: string; key: string }) {
+export async function verifyAdmin(input: { username: string; key: string }) {
   const result = await apiJson<AuthSuccess>("/api/web/auth/admin", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
