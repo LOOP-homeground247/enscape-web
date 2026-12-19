@@ -1,9 +1,6 @@
-import { handleRoute, requireUser } from "@/lib/web/http";
+import { handleRoute } from "@/lib/web/http";
 import { catalog } from "@/lib/web/store";
 
-export async function GET(request: Request) {
-  return handleRoute(async () => {
-    await requireUser(request);
-    return Response.json(catalog());
-  });
+export async function GET() {
+  return handleRoute(() => Response.json(catalog()));
 }
