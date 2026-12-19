@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { ReceiptActions } from "@/components/receipt-actions";
 import { Button, Modal, PageHead, Panel, Pill } from "@/components/ui";
 import { ApiRequestError } from "@/lib/api/client";
 import { fetchMe, fetchReceipt, type ReceiptDetail } from "@/lib/api/web";
@@ -361,6 +362,7 @@ export function ReceiptDetailScreen() {
                 <span className="text-muted">등록 이후 변경 이력이 없습니다.</span>
               )}
             </div>
+            <ReceiptActions detail={detail} user={user} onUpdated={setDetail} />
           </Panel>
         </div>
       </div>
