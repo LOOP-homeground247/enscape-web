@@ -55,6 +55,10 @@ export function ReceiptDetailScreen() {
     Promise.all([fetchMe(), fetchReceipt(params.id)])
       .then(([nextUser, nextDetail]) => {
         if (cancelled) return;
+        if (nextUser.admin) {
+          router.replace(`/erp?id=${encodeURIComponent(nextDetail.id)}`);
+          return;
+        }
         setUser(nextUser);
         setDetail(nextDetail);
       })
@@ -66,7 +70,7 @@ export function ReceiptDetailScreen() {
     return () => {
       cancelled = true;
     };
-  }, [params.id]);
+  }, [params.id, router]);
 
   if (!detail || !user) {
     return <p className="text-muted">{error || "불러오는 중…"}</p>;
@@ -269,10 +273,6 @@ export function ReceiptDetailScreen() {
                   </tbody>
                 </table>
               </div>
-              <p className="px-4 py-[11px] text-xs text-muted">
-                붉은색: 불일치 · 노란색: 미기재/미확인. 총액·면세 등 제외액은 ERP 비용/부가세 행으로 산출합니다.
-                *기존 제출값은 원본을 기반으로 구성한 시연용 값입니다.
-              </p>
             </Panel>
           ) : null}
 
@@ -306,9 +306,6 @@ export function ReceiptDetailScreen() {
                   </tbody>
                 </table>
               </div>
-              <p className="px-4 py-[11px] text-xs text-muted">
-                비용 행과 부가세대급금 행을 거래 단위로 연결합니다. 미지급금원화-법인카드 제외.
-              </p>
             </Panel>
           ) : null}
 

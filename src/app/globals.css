@@ -1,14 +1,14 @@
 @import "tailwindcss";
 
 :root {
-  --blue: #003b90;
-  --nav: #173552;
-  --bg: #f1f4f8;
-  --ink: #1b293b;
-  --muted: #65758a;
-  --line: #dce3ec;
-  --red: #b3261e;
-  --green: #227343;
+  --blue: #225fcc;
+  --nav: #102948;
+  --bg: #f3f6fa;
+  --ink: #192f4c;
+  --muted: #657891;
+  --line: #dfe6ef;
+  --red: #b33243;
+  --green: #007969;
 }
 
 @theme inline {

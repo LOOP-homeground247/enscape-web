@@ -130,7 +130,6 @@ export default function MinePage() {
     <>
       <PageHead
         title="내 사용 내역"
-        description="모바일에서 제출한 영수증을 조회합니다."
         actions={
           <>
             <Button type="button" onClick={exportErp}>
@@ -221,7 +220,6 @@ export default function MinePage() {
             </>
           }
         >
-          <p className="mb-3 text-muted">내 사용 내역에서 내보낼 항목을 선택하세요.</p>
           <div className="grid grid-cols-1 gap-2 min-[761px]:grid-cols-2">
             {exportFields.map((key) => (
               <label key={key} className="flex items-center gap-[7px] text-[13px]">

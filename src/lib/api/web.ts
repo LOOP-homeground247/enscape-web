@@ -77,6 +77,11 @@ export type ReceiptDetail = {
   erp: ErpValues | null;
   history: HistoryItem[];
   neighbors: { prevId: string | null; nextId: string | null };
+  judgment?: "일치" | "불일치" | "확인 필요";
+  unmatched?: boolean;
+  duplicate?: boolean;
+  displayKey?: string;
+  receiptId?: string | null;
 };
 
 export type PersonDetail = {
@@ -107,17 +112,12 @@ export async function login(input: {
   password: string;
   role: "employee" | "admin";
 }) {
-  const result = await apiJson<AuthSuccess | { requiresAdminAuth: true; username: string }>(
-    "/api/web/auth/login",
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(input),
-    },
-  );
-  if ("token" in result) {
-    saveToken(result.token);
-  }
+  const result = await apiJson<AuthSuccess>("/api/web/auth/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  saveToken(result.token);
   return result;
 }
 
@@ -142,6 +142,159 @@ export async function fetchMe() {
 
 export function fetchCatalog() {
   return apiJson<Catalog>("/api/web/catalog");
+}
+
+export type VerifyJobSummary = {
+  id: string;
+  name: string;
+  month: string;
+  dept: string;
+  scope: string;
+  state: string;
+  failReason: string;
+  progress: number;
+  progressLabel: string;
+  receiptCount: number;
+  slipCount: number;
+  transactionCount: number;
+  statusCounts: Record<string, number>;
+  createdAt: string | null;
+};
+
+export type JobPreview = {
+  month: string;
+  dept: string;
+  receiptCount: number;
+  empty: boolean;
+  failed: boolean;
+};
+
+export type DashboardResponse = {
+  job: VerifyJobSummary;
+  total: number;
+  judgments: Record<string, number>;
+  unmatched: number;
+  duplicate: number;
+  done: number;
+  progressPct: number;
+  departments: Array<{ dept: string; all: number; 일치: number; 불일치: number; "확인 필요": number }>;
+  priority: Array<{
+    id: string;
+    displayKey: string;
+    shop: string | null;
+    judgment: "일치" | "불일치" | "확인 필요";
+    reason: string;
+  }>;
+};
+
+export function fetchJobs(page = 1, size = 20) {
+  return apiJson<{ items: VerifyJobSummary[]; page: number; size: number; total: number }>(
+    `/api/web/jobs?page=${page}&size=${size}`,
+  );
+}
+
+export function fetchJobPreview(month: string, dept: string) {
+  const params = new URLSearchParams({ month, dept });
+  return apiJson<JobPreview>(`/api/web/jobs/preview?${params.toString()}`);
+}
+
+export async function createVerifyJob(form: FormData) {
+  const response = await apiFetch("/api/web/jobs", { method: "POST", body: form });
+  return (await response.json()) as VerifyJobSummary;
+}
+
+export function rerunVerifyJob(jobId: string) {
+  return apiJson<VerifyJobSummary>(`/api/web/jobs/${jobId}/rerun`, { method: "POST" });
+}
+
+export function fetchJobDashboard(jobId: string, dept?: string) {
+  const query = dept && dept !== "전체 부서" ? `?dept=${encodeURIComponent(dept)}` : "";
+  return apiJson<DashboardResponse>(`/api/web/jobs/${jobId}/dashboard${query}`);
+}
+
+export function fetchJobTransactions(
+  jobId: string,
+  query: {
+    view?: string;
+    dept?: string;
+    filter?: string;
+    q?: string;
+    page?: number;
+    size?: number;
+  } = {},
+) {
+  const params = new URLSearchParams();
+  if (query.view) params.set("view", query.view);
+  if (query.dept && query.dept !== "전체 부서") params.set("dept", query.dept);
+  if (query.filter) params.set("filter", query.filter);
+  if (query.q) params.set("q", query.q);
+  params.set("page", String(query.page ?? 1));
+  params.set("size", String(query.size ?? 50));
+  return apiJson<{
+    items: ReceiptDetail[];
+    page: number;
+    size: number;
+    total: number;
+    filterCounts: Record<string, number>;
+  }>(`/api/web/jobs/${jobId}/transactions?${params.toString()}`);
+}
+
+export function fetchJobTransaction(jobId: string, txId: string) {
+  return apiJson<ReceiptDetail>(`/api/web/jobs/${jobId}/transactions/${txId}`);
+}
+
+export function patchJobTransaction(
+  jobId: string,
+  txId: string,
+  body: { target: "ai" | "erp"; reason: string; values: Record<string, unknown> },
+) {
+  return apiJson<ReceiptDetail>(`/api/web/jobs/${jobId}/transactions/${txId}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+export function applyJobRecommended(jobId: string, txId: string, reason = "권장값 반영") {
+  return apiJson<ReceiptDetail>(`/api/web/jobs/${jobId}/transactions/${txId}/apply-recommended`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ reason }),
+  });
+}
+
+export function approveJobTransaction(jobId: string, txId: string, confirmed: boolean, reason: string) {
+  return apiJson<ReceiptDetail>(`/api/web/jobs/${jobId}/transactions/${txId}/approve`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ confirmed, reason }),
+  });
+}
+
+export function approveJobBulk(jobId: string, ids: string[], confirmed: boolean) {
+  return apiJson<{ approvedIds: string[] }>(`/api/web/jobs/${jobId}/transactions/approve-bulk`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ids, confirmed }),
+  });
+}
+
+export function requestJobEdit(jobId: string, txId: string, message: string) {
+  return apiJson<ReceiptDetail>(`/api/web/jobs/${jobId}/transactions/${txId}/request-edit`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ message }),
+  });
+}
+
+export async function exportVerifyJob(jobId: string) {
+  const response = await apiFetch(`/api/web/jobs/${jobId}/export`);
+  const blob = await response.blob();
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = "영수짝.csv";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
 
 export function fetchBatch() {

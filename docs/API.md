@@ -68,15 +68,15 @@ JWT는 HS256으로 서명합니다. 비밀키는 환경 변수 `JWT_SECRET`입�
 
 목업 데모 계정:
 
-| 구분 | 아이디 | 비밀번호 | 추가 인증 |
-| --- | --- | --- | --- |
-| 앱 가입 사용자 | 앱에서 만든 아이디 | 가입 비밀번호 | 없음 |
-| 일반 사원 | `1001` ~ `1006` | `1234` | 없음 |
-| 관리자 | `9001` | `1234` | 인증키 `2470` |
+| 구분 | 아이디 | 비밀번호 |
+| --- | --- | --- |
+| 앱 가입 사용자 | 앱에서 만든 아이디 | 가입 비밀번호 |
+| 일반 사원 | `1001` ~ `1006` | `1234` |
+| 관리자 | `9001` | `1234` |
 
 ### `POST /api/web/auth/login`
 
-아이디와 비밀번호를 확인합니다. 앱에서 가입한 사용자도 같은 API로 로그인합니다. 관리자 아이디 `9001`만 이 단계에서 토큰을 주지 않고 추가 인증을 요구합니다. 일반 사용자 계정은 `role`이 `admin`이어도 일반 사원으로 로그인합니다.
+아이디와 비밀번호를 확인합니다. 앱에서 가입한 사용자도 같은 API로 로그인합니다. `role`이 `admin`이면 관리자 화면용 토큰을, `employee`이면 일반 사원 화면용 토큰을 발급합니다.
 
 요청:
 
@@ -112,33 +112,9 @@ JWT는 HS256으로 서명합니다. 비밀키는 환경 변수 `JWT_SECRET`입�
 }
 ```
 
-관리자 응답 `200`:
-
-```json
-{
-  "requiresAdminAuth": true,
-  "username": "9001"
-}
-```
+관리자로 로그인하면 `user.admin`은 `true`, `user.role`은 `관리자`, `user.department`는 `재무회계팀`입니다.
 
 아이디 또는 비밀번호가 틀리면 `401 UNAUTHORIZED`와 `아이디 또는 비밀번호를 확인해 주세요.`를 반환합니다.
-
-### `POST /api/web/auth/admin`
-
-관리자 인증키를 확인하고 관리자 JWT를 발급합니다.
-
-요청:
-
-```json
-{
-  "username": "9001",
-  "key": "2470"
-}
-```
-
-응답 `200`: 로그인 성공과 같은 형식이며 `user.admin`은 `true`, `user.role`은 `관리자`, `user.department`는 `재무회계팀`입니다.
-
-인증키가 틀리면 `401 UNAUTHORIZED`와 `인증키가 일치하지 않습니다.`를 반환합니다.
 
 ### `POST /api/web/auth/logout`
 
@@ -159,7 +135,7 @@ JWT는 HS256으로 서명합니다. 비밀키는 환경 변수 `JWT_SECRET`입�
 1. `Authorization: Bearer <JWT>`
 2. 쿠키 `yeongsujjak_web_token`
 
-토큰이 없거나 서명이 틀리거나 만료되면 `401 UNAUTHORIZED`입니다. 관리자 전용 API를 일반 사원이 호출하면 `403 FORBIDDEN`입니다.
+토큰이 없거나 서명이 틀리거나 만료되면 `401 UNAUTHORIZED`입니다. 일반 사원은 본인 영수증만 조회합니다.
 
 ## 현재 사용자
 
@@ -562,19 +538,20 @@ ERP를 고치면 연결된 원본 행의 차변, 관리항목값2, 거래처도 
 | 화면 | 호출 |
 | --- | --- |
 | 로그인 | `POST /api/web/auth/login` |
-| 관리자 추가 인증 | `POST /api/web/auth/admin` |
 | 로그아웃 | `POST /api/web/auth/logout` |
 | 웹 셸 | `GET /api/web/me` |
 | 필터 | `GET /api/web/catalog` |
-| 대시보드·분석·전표 비교·검증 확인 | `GET /api/web/batch`, `GET /api/web/people` |
-| 전체 재검사 | `POST /api/web/batch` |
+| 대시보드 | `GET /api/web/jobs/:id/dashboard` |
+| 검증 작업 관리 | `GET /api/web/jobs`, `POST /api/web/jobs`, `GET /api/web/jobs/preview` |
+| 분석·전표 비교·검증 확인 | `GET /api/web/jobs/:id/transactions`, `GET /api/web/jobs/:id/transactions/:txId` |
+| 작업 재실행 | `POST /api/web/jobs/:id/rerun` |
 | ERP 원본 조회 | `GET /api/web/erp-rows` |
 | 사원 상세 | `GET /api/web/people/:id` |
 | 영수증 상세 | `GET /api/web/receipts/:id` |
-| 검증 확인 | `POST /api/web/receipts/:id/approve` |
-| 선택 건 검증 | `POST /api/web/receipts/approve-bulk` |
-| 수정 요청 | `POST /api/web/receipts/:id/request-edit` |
-| 직접 수정 | `PATCH /api/web/receipts/:id` |
+| 검증 확인 | `POST /api/web/jobs/:id/transactions/:txId/approve` |
+| 선택 건 검증 | `POST /api/web/jobs/:id/transactions/approve-bulk` |
+| 수정 요청 | `POST /api/web/jobs/:id/transactions/:txId/request-edit` |
+| 직접 수정 | `PATCH /api/web/jobs/:id/transactions/:txId` |
 | 내 사용 내역 | `GET /api/web/receipts` |
 | 수정 및 재제출 | `POST /api/web/receipts/:id/resubmit` |
 

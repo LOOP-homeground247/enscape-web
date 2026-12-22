@@ -273,7 +273,7 @@ export function PeopleBoard({ view }: { view: keyof typeof titles }) {
                 <tr className="bg-[#eef2f7]">
                   <th className="px-3 py-2">전표행번호</th>
                   <th className="px-3 py-2">계정과목</th>
-                  <th className="px-3 py-2">관리항목값2</th>
+                  <th className="px-3 py-2">세부계정</th>
                   <th className="px-3 py-2">차변금액</th>
                 </tr>
               </thead>

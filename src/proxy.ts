@@ -33,6 +33,7 @@ export async function proxy(request: NextRequest) {
 
   const adminOnly =
     pathname.startsWith("/dashboard") ||
+    pathname.startsWith("/jobs") ||
     pathname.startsWith("/analysis") ||
     pathname.startsWith("/erp") ||
     pathname.startsWith("/verify") ||
