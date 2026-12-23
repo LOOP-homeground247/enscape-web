@@ -4,12 +4,23 @@ export function money(value: number | null | undefined) {
   return value == null ? "미확인" : `${Number(value).toLocaleString("ko-KR")}원`;
 }
 
+const TAX_LABELS: Record<string, string> = {
+  unknown: "미확인",
+  taxable: "과세",
+  exempt: "면세",
+  mixed: "과세·면세 혼합",
+  foreign: "해외 거래",
+};
+
 export function display(value: unknown, key?: string) {
   if (value == null || value === "") {
     return "미기재";
   }
   if (key && ["total", "supply", "ex", "vat", "cost"].includes(key)) {
     return money(Number(value));
+  }
+  if (key === "tax") {
+    return TAX_LABELS[String(value)] ?? String(value);
   }
   return String(value);
 }

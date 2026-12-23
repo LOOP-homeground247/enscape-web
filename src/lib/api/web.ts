@@ -193,6 +193,21 @@ export function fetchJobs(page = 1, size = 20) {
   );
 }
 
+export async function fetchAllJobs() {
+  const first = await fetchJobs(1, 50);
+  const items = [...first.items];
+  const pages = Math.max(1, Math.ceil(first.total / (first.size || 50)));
+  for (let page = 2; page <= pages; page += 1) {
+    const next = await fetchJobs(page, 50);
+    items.push(...next.items);
+  }
+  return items;
+}
+
+export function fetchJobsCatalog() {
+  return apiJson<{ months: string[]; departments: string[] }>("/api/web/jobs/catalog");
+}
+
 export function fetchJobPreview(month: string, dept: string) {
   const params = new URLSearchParams({ month, dept });
   return apiJson<JobPreview>(`/api/web/jobs/preview?${params.toString()}`);

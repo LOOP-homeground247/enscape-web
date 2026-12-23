@@ -89,7 +89,7 @@ export function ReceiptDetailScreen() {
         ← {user.admin ? "검증 목록" : "내 사용 내역"}
       </Link>
       <PageHead
-        title={`${detail.ai.shop} · ${detail.ai.date}`}
+        title={`${detail.employee.shop || detail.ai.shop || "미확인"} · ${detail.employee.date || detail.ai.date || "미확인"}`}
         description={`${user.admin ? `${detail.personName} · ${detail.department} · ` : ""}${detail.slip}`}
         actions={
           <>

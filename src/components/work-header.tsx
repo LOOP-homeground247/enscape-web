@@ -1,6 +1,5 @@
 "use client";
 
-import type { Catalog } from "@/lib/api/web";
 import type { VerifyJob } from "@/lib/jobs";
 
 export function WorkHeader({
@@ -8,7 +7,7 @@ export function WorkHeader({
   jobs,
   job,
   dept,
-  catalog,
+  departments,
   showFilters,
   onJobChange,
   onDeptChange,
@@ -17,7 +16,7 @@ export function WorkHeader({
   jobs: VerifyJob[];
   job: VerifyJob | null;
   dept: string;
-  catalog: Catalog | null;
+  departments: string[];
   showFilters: boolean;
   onJobChange: (jobId: string) => void;
   onDeptChange: (dept: string) => void;
@@ -39,7 +38,7 @@ export function WorkHeader({
             ))}
           </select>
           <select className="min-w-[140px] rounded-md border border-[#c9d4e1] bg-white px-[11px] py-[9px] font-normal text-ink" value={dept} onChange={(event) => onDeptChange(event.target.value)}>
-            {["전체 부서", ...(catalog?.departments ?? [])].map((item) => (
+            {["전체 부서", ...departments].map((item) => (
               <option key={item}>{item}</option>
             ))}
           </select>

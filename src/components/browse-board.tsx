@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Button, Field, Modal, inputClass } from "@/components/ui";
 import { JudgmentTag, StatusTag, WorkHeader } from "@/components/work-header";
 import { ApiRequestError } from "@/lib/api/client";
@@ -8,6 +8,7 @@ import {
   applyJobRecommended,
   approveJobBulk,
   approveJobTransaction,
+  fetchJobTransaction,
   patchJobTransaction,
   requestJobEdit,
   type ReceiptDetail,
@@ -27,7 +28,8 @@ import {
   type CompareKey,
 } from "@/lib/judge";
 import { useWorkData } from "@/lib/use-work-data";
-import { VERIFY_STATUSES } from "@/lib/web/types";
+import { FIELD_LABELS, VERIFY_STATUSES } from "@/lib/web/types";
+import { display } from "@/lib/format";
 
 type BrowseView = "analysis" | "erp" | "verify";
 
@@ -43,6 +45,7 @@ export function BrowseBoard({ view }: { view: BrowseView }) {
   const [memo, setMemo] = useState("");
   const [busy, setBusy] = useState("");
   const [zoom, setZoom] = useState(1);
+  const [panelDetail, setPanelDetail] = useState<ReceiptDetail | null>(null);
 
   const size = [10, 20, 50].includes(Number(work.query.size)) ? Number(work.query.size) : 10;
   const page = Math.max(0, Number(work.query.page || "1") - 1);
@@ -65,6 +68,34 @@ export function BrowseBoard({ view }: { view: BrowseView }) {
   const currentPage = Math.min(page, pages - 1);
   const list = filtered.slice(currentPage * size, currentPage * size + size);
   const selected = filtered.find((item) => item.id === work.query.id) ?? list[0] ?? null;
+  const detail = panelDetail?.id === selected?.id ? panelDetail : selected;
+
+  useEffect(() => {
+    if (!work.job || !selected) {
+      setPanelDetail(null);
+      return;
+    }
+    let cancelled = false;
+    fetchJobTransaction(work.job.id, selected.id)
+      .then((item) => {
+        if (cancelled) return;
+        setPanelDetail({
+          ...item,
+          employee: {
+            ...item.employee,
+            companions: item.employee?.companions ?? [],
+            evidence: item.employee?.evidence ?? [],
+          },
+          history: item.history ?? [],
+        });
+      })
+      .catch(() => {
+        if (!cancelled) setPanelDetail(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [work.job?.id, selected?.id]);
 
   function setFilter(next: string) {
     work.replaceQuery({ filter: next, page: undefined, id: undefined });
@@ -92,7 +123,7 @@ export function BrowseBoard({ view }: { view: BrowseView }) {
         jobs={work.jobs}
         job={work.job}
         dept={work.dept}
-        catalog={work.catalog}
+        departments={work.departments}
         showFilters
         onJobChange={(jobId) =>
           work.go(view === "analysis" ? "/analysis" : view === "erp" ? "/erp" : "/verify", { job: jobId, dept: undefined, id: undefined, filter: undefined, q: undefined, page: undefined }, true)
@@ -200,26 +231,26 @@ export function BrowseBoard({ view }: { view: BrowseView }) {
               onPage={(next) => work.replaceQuery({ page: String(next + 1), id: undefined })}
             />
           </section>
-          {selected ? (
+          {detail ? (
             <ComparePanel
-              detail={selected}
+              detail={detail}
               zoom={zoom}
               onZoom={() => setZoom((value) => (value === 1 ? 1.35 : 1))}
-              onAnalysis={() => work.go("/analysis", { id: selected.id })}
-              onVerify={() => work.go("/verify", { id: selected.id, filter: selected.status })}
+              onAnalysis={() => work.go("/analysis", { id: detail.id })}
+              onVerify={() => work.go("/verify", { id: detail.id, filter: detail.status })}
               onApply={() =>
                 run("권장값 반영", async () => {
                   const values: Record<string, unknown> = {};
                   for (const field of COMPARE_FIELDS) {
-                    if (receiptValue(selected, field.key) !== erpValue(selected, field.key)) {
-                      values[field.key] = receiptValue(selected, field.key);
+                    if (receiptValue(detail, field.key) !== erpValue(detail, field.key)) {
+                      values[field.key] = receiptValue(detail, field.key);
                     }
                   }
-                  if (selected.ai.total != null && selected.ai.vat != null) {
-                    values.cost = selected.ai.total - selected.ai.vat;
+                  if (detail.ai.total != null && detail.ai.vat != null) {
+                    values.cost = detail.ai.total - detail.ai.vat;
                   }
                   if (!work.job) return;
-                  await applyJobRecommended(work.job.id, selected.id);
+                  await applyJobRecommended(work.job.id, detail.id);
                 })
               }
             />
@@ -274,40 +305,40 @@ export function BrowseBoard({ view }: { view: BrowseView }) {
             />
           </section>
           <section className="rounded-[14px] border border-line bg-white p-[21px]">
-            {selected && view === "analysis" ? (
+            {detail && view === "analysis" ? (
               <AnalysisPanel
-                detail={selected}
+                detail={detail}
                 zoom={zoom}
                 onZoom={() => setZoom((value) => (value === 1 ? 1.35 : 1))}
                 onEdit={() => setEditOpen(true)}
-                onCompare={() => work.go("/erp", { id: selected.id, filter: "전체" })}
+                onCompare={() => work.go("/erp", { id: detail.id, filter: "전체" })}
               />
             ) : null}
-            {selected && view === "verify" ? (
+            {detail && view === "verify" ? (
               <ReviewPanel
-                detail={selected}
+                detail={detail}
                 memo={memo}
                 busy={busy}
                 onMemo={setMemo}
-                onCompare={() => work.go("/erp", { id: selected.id, filter: "전체" })}
+                onCompare={() => work.go("/erp", { id: detail.id, filter: "전체" })}
                 onRequest={() => {
                   if (!memo.trim()) {
                     setBusy("검토 의견을 입력하세요.");
                     return;
                   }
-                  run("수정 요청", () => requestJobEdit(work.job!.id, selected.id, memo.trim()));
+                  run("수정 요청", () => requestJobEdit(work.job!.id, detail.id, memo.trim()));
                 }}
                 onApprove={() => {
                   if (!memo.trim()) {
                     setBusy("검토 의견을 입력하세요.");
                     return;
                   }
-                  if (judgeDetail(selected) === "불일치") {
+                  if (judgeDetail(detail) === "불일치") {
                     setBusy("불일치 항목을 먼저 정정하세요.");
                     return;
                   }
                   if (!confirm("원본과 전표를 확인했습니까?")) return;
-                  run("검증 완료", () => approveJobTransaction(work.job!.id, selected.id, true, memo.trim()));
+                  run("검증 완료", () => approveJobTransaction(work.job!.id, detail.id, true, memo.trim()));
                 }}
               />
             ) : null}
@@ -317,12 +348,12 @@ export function BrowseBoard({ view }: { view: BrowseView }) {
       {busy && busy !== "일괄 확인" && busy !== "수정 요청" && busy !== "검증 완료" && busy !== "권장값 반영" ? (
         <p className="mt-3 text-red">{busy}</p>
       ) : null}
-      {editOpen && selected ? (
+      {editOpen && detail ? (
         <EditModal
-          detail={selected}
+          detail={detail}
           onClose={() => setEditOpen(false)}
           onSave={async (values, reason) => {
-            await patchJobTransaction(work.job!.id, selected.id, { target: "ai", reason, values });
+            await patchJobTransaction(work.job!.id, detail.id, { target: "ai", reason, values });
             await work.reload();
             setEditOpen(false);
           }}
@@ -377,6 +408,30 @@ function Pager({
   );
 }
 
+const storedKeys = ["biz", "approval", "ex", "tax", "kind", "account", "sub", "project", "purpose", "note"] as const;
+
+function StoredFields({ detail }: { detail: ReceiptDetail }) {
+  return (
+    <div className="mt-3">
+      <h3 className="text-[15px]">제출 시 저장된 항목</h3>
+      {storedKeys.map((key) => (
+        <div key={key} className="flex items-center border-b border-[#edf1f7] py-[11px]">
+          <span className="grow">{FIELD_LABELS[key] ?? key}</span>
+          <b>{display(detail.employee[key], key)}</b>
+        </div>
+      ))}
+      <div className="flex items-center border-b border-[#edf1f7] py-[11px]">
+        <span className="grow">동반 인원</span>
+        <b>{detail.employee.companions.length}명</b>
+      </div>
+      <div className="flex items-center border-b border-[#edf1f7] py-[11px]">
+        <span className="grow">추가 증빙</span>
+        <b>{detail.employee.evidence.length ? detail.employee.evidence.map((item) => item.name).join(" · ") : "없음"}</b>
+      </div>
+    </div>
+  );
+}
+
 function Paper({ detail, zoom }: { detail: ReceiptDetail; zoom: number }) {
   return (
     <>
@@ -426,6 +481,7 @@ function AnalysisPanel({
           <b>{formatCompareValue(receiptValue(detail, field.key), field.money)}</b>
         </div>
       ))}
+      <StoredFields detail={detail} />
       <div className="mt-3 flex flex-wrap gap-2">
         <Button type="button" onClick={onEdit}>
           추출값 수정
@@ -584,6 +640,7 @@ function ReviewPanel({
         <span className="grow">결제금액</span>
         <b>{formatCompareValue(detail.ai.total, true)}</b>
       </div>
+      <StoredFields detail={detail} />
       <div className="mt-[15px] rounded-[9px] bg-[#edf5ff] p-[15px] text-[#204f91]">{judgeReason(detail)}</div>
       <div className="mt-3">
         <Button type="button" onClick={onCompare}>

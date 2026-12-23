@@ -4,11 +4,11 @@ import { useCallback, useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ApiRequestError } from "@/lib/api/client";
 import {
-  fetchCatalog,
+  fetchAllJobs,
+  fetchJobDashboard,
   fetchJobTransaction,
   fetchJobTransactions,
-  fetchJobs,
-  type Catalog,
+  fetchJobsCatalog,
   type ReceiptDetail,
 } from "@/lib/api/web";
 import type { VerifyJob } from "@/lib/jobs";
@@ -82,15 +82,16 @@ export function useWorkData() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const query = readWorkQuery(searchParams);
-  const [catalog, setCatalog] = useState<Catalog | null>(null);
+  const [catalog, setCatalog] = useState<{ months: string[]; departments: string[] } | null>(null);
   const [jobs, setJobs] = useState<VerifyJob[]>([]);
+  const [jobDepartments, setJobDepartments] = useState<string[]>([]);
   const [details, setDetails] = useState<ReceiptDetail[]>([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
 
   const reload = useCallback(async () => {
-    const [nextCatalog, nextJobs] = await Promise.all([fetchCatalog(), fetchJobs(1, 50)]);
-    const mappedJobs: VerifyJob[] = nextJobs.items.map((item) => ({
+    const [nextCatalog, nextJobs] = await Promise.all([fetchJobsCatalog(), fetchAllJobs()]);
+    const mappedJobs: VerifyJob[] = nextJobs.map((item) => ({
       id: item.id,
       name: item.name,
       month: item.month,
@@ -107,7 +108,18 @@ export function useWorkData() {
       scope: item.scope,
     }));
     const current = mappedJobs.find((item) => item.id === query.job) ?? mappedJobs[0] ?? null;
-    const nextDetails = current ? await loadJobDetails(current.id, query.dept) : [];
+    const dashboard = current ? await fetchJobDashboard(current.id) : null;
+    const nextDepartments = [
+      ...new Set(
+        [
+          ...(dashboard?.departments.map((item) => item.dept) ?? []),
+          current?.dept && current.dept !== "전체 부서" ? current.dept : "",
+        ].filter(Boolean),
+      ),
+    ];
+    const scopedDept =
+      query.dept && query.dept !== "전체 부서" && nextDepartments.includes(query.dept) ? query.dept : undefined;
+    const nextDetails = current ? await loadJobDetails(current.id, scopedDept) : [];
     const selectedId = query.id || nextDetails[0]?.id;
     if (selectedId && current) {
       const selected = await fetchJobTransaction(current.id, selectedId).catch(() => null);
@@ -119,6 +131,7 @@ export function useWorkData() {
     }
     setCatalog(nextCatalog);
     setJobs(mappedJobs);
+    setJobDepartments(nextDepartments);
     setDetails(nextDetails);
   }, [query.dept, query.id, query.job]);
 
@@ -140,7 +153,10 @@ export function useWorkData() {
   }, [reload]);
 
   const job = jobs.find((item) => item.id === query.job) ?? jobs[0] ?? null;
-  const dept = query.dept && query.dept !== "전체 부서" ? query.dept : "전체 부서";
+  const dept =
+    query.dept && query.dept !== "전체 부서" && (jobDepartments.length === 0 || jobDepartments.includes(query.dept))
+      ? query.dept
+      : "전체 부서";
   const scoped = details.filter((item) => dept === "전체 부서" || item.department === dept);
 
   function go(path: string, next: WorkQuery = {}, reset = false) {
@@ -159,6 +175,7 @@ export function useWorkData() {
     jobs,
     job,
     dept,
+    departments: jobDepartments,
     receipts: [],
     details,
     scoped,

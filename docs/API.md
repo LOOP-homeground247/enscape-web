@@ -160,7 +160,7 @@ JWT는 HS256으로 서명합니다. 비밀키는 환경 변수 `JWT_SECRET`입�
 
 ### `GET /api/web/catalog`
 
-필터에 쓰는 기간, 부서, 사용 지역, 사원 목록을 반환합니다. 인증 없이 호출할 수 있습니다.
+필터에 쓰는 기간, 부서, 사용 지역, 사원 목록을 반환합니다. 인증 없이 호출할 수 있습니다. 앱 사용자가 로그인한 상태로 호출하면 본인 모바일 영수증의 월·부서만 반환하고, 사용 지역은 `미확인`입니다.
 
 응답:
 
@@ -276,7 +276,7 @@ JWT는 HS256으로 서명합니다. 비밀키는 환경 변수 `JWT_SECRET`입�
 
 ### `GET /api/web/receipts`
 
-일반 사원은 본인 영수증만 받습니다. 관리자는 `personId`로 사원을 지정합니다.
+일반 사원은 본인 영수증만 받습니다. 관리자는 `personId`로 사원을 지정합니다. 앱에서 제출한 영수증은 서버 저장값을 웹 필드로 맞춰 반환합니다. `merchant`는 `shop`, `exempt`는 `ex`로 옮기고, `tax`는 `과세`처럼 웹 표시값으로 바꿉니다. 모바일 상태 `확인 요청`은 웹에서 `확인 필요`로 보여 줍니다. 사용 목적은 제출한 비고만 사용하고, 비고가 없으면 비워 둡니다.
 
 쿼리: `personId`, `month`, `dept`, `region`, `status`, `slip`, `q`
 
@@ -308,7 +308,7 @@ JWT는 HS256으로 서명합니다. 비밀키는 환경 변수 `JWT_SECRET`입�
 
 ### `GET /api/web/receipts/:id`
 
-일반 사원은 본인 영수증만 조회합니다.
+일반 사원은 본인 영수증만 조회합니다. 모바일 영수증의 `ai`는 항목 상태가 `ai`, `calculated`, `zero`인 인식값만 넣고, 직접 입력값은 `employee`에 둡니다.
 
 응답:
 
@@ -542,7 +542,8 @@ ERP를 고치면 연결된 원본 행의 차변, 관리항목값2, 거래처도 
 | 웹 셸 | `GET /api/web/me` |
 | 필터 | `GET /api/web/catalog` |
 | 대시보드 | `GET /api/web/jobs/:id/dashboard` |
-| 검증 작업 관리 | `GET /api/web/jobs`, `POST /api/web/jobs`, `GET /api/web/jobs/preview` |
+| 검증 작업 관리 | `GET /api/web/jobs`, `GET /api/web/jobs/catalog`, `POST /api/web/jobs`, `GET /api/web/jobs/preview` |
+| 상단 작업·부서 콤보 | `GET /api/web/jobs`, `GET /api/web/jobs/:id/dashboard` |
 | 분석·전표 비교·검증 확인 | `GET /api/web/jobs/:id/transactions`, `GET /api/web/jobs/:id/transactions/:txId` |
 | 작업 재실행 | `POST /api/web/jobs/:id/rerun` |
 | ERP 원본 조회 | `GET /api/web/erp-rows` |

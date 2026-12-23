@@ -41,7 +41,7 @@ export function JobBoard() {
         jobs={work.jobs}
         job={work.job}
         dept={work.dept}
-        catalog={work.catalog}
+        departments={work.departments}
         showFilters={false}
         onJobChange={() => undefined}
         onDeptChange={() => undefined}

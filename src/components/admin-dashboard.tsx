@@ -10,7 +10,7 @@ export function AdminDashboard() {
   const items = work.scoped;
   const done = items.filter((item) => item.status === "검증 완료").length;
   const pct = Math.round((done / (items.length || 1)) * 100);
-  const departments = work.catalog?.departments ?? [];
+  const departments = work.departments;
 
   if (work.loading) return <p className="pt-8 text-muted">불러오는 중…</p>;
 
@@ -21,7 +21,7 @@ export function AdminDashboard() {
         jobs={work.jobs}
         job={work.job}
         dept={work.dept}
-        catalog={work.catalog}
+        departments={work.departments}
         showFilters
         onJobChange={(jobId) => work.go("/dashboard", { job: jobId, dept: undefined, id: undefined, filter: undefined, q: undefined, page: undefined }, true)}
         onDeptChange={(dept) => work.go("/dashboard", { dept: dept === "전체 부서" ? undefined : dept, id: undefined, page: undefined }, true)}
